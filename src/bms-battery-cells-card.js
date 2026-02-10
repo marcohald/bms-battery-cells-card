@@ -282,7 +282,7 @@ class BmsBatteryCellsCard extends HTMLElement {
                 .main-container.cells-container { flex: 1; display: var(--main-display); flex-direction: var(--main-direction); gap: var(--cell-gap); align-items: ${horizontal_layout ? 'stretch' : 'flex-end'}; position: relative; overflow: hidden; }
                 ${horizontal_layout ? '.main-container.cells-container { overflow-y: auto !important; }' : ''}
                 .table-container { display: ${show_as_table ? 'grid' : 'none'}; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px; width: 100%; overflow-y: auto; }
-                .table-item { background: rgba(255,255,255,0.05); border-radius: 6px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid transparent; transition: all 0.2s; }
+                .table-item { cursor: pointer; background: rgba(255,255,255,0.05); border-radius: 6px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid transparent; transition: all 0.2s; }
                 .table-item.min-cell { border-color: #2196f3; background: rgba(33, 150, 243, 0.15); }
                 .table-item.max-cell { border-color: #f44336; background: rgba(244, 67, 54, 0.15); }
                 .table-name { font-size: 0.75rem; opacity: 0.7; margin-bottom: 2px; } .table-val { font-size: 0.95rem; font-weight: bold; }
@@ -309,12 +309,25 @@ class BmsBatteryCellsCard extends HTMLElement {
             </style>
         `;
         let containerHtml = '';
-        if (show_as_table) { containerHtml = `<div class="table-container">${cells.map((cell, index) => `<div class="table-item" id="table-item-${index}"><span class="table-name">${cell.name || (index+1)}</span><span class="table-val" id="table-val-${index}">-</span></div>`).join('')}</div>`; } 
+        if (show_as_table) { containerHtml = `<div class="table-container">${cells.map((cell, index) => `<div class="table-item" id="table-item-${index}" data-entity="${cell.entity}"><span class="table-name">${cell.name || (index+1)}</span><span class="table-val" id="table-val-${index}">-</span></div>`).join('')}</div>`; }
         else if (!horizontal_layout) { containerHtml = `<div class="main-container cells-container">${this._config.show_legend ? `<div class="legend-col">${scaleLabels.map(l => `<span>${l}</span>`).join('')}</div>` : ''}${cells.map((cell, index) => this._renderCellHtml(cell, index)).join('')}</div>`; } 
         else { containerHtml = `<div class="main-container cells-container">${cells.map((cell, index) => this._renderCellHtml(cell, index)).join('')}${this._config.show_legend ? `<div class="legend-col">${scaleLabels.map(l => `<span>${l}</span>`).join('')}</div>` : ''}</div>`; }
         const html = `<ha-card><div class="header card-header"><div class="title">${title}</div><div class="sub-info-row" id="sub-info-container"></div><div class="stats" id="stats-container"></div></div>${containerHtml}</ha-card>`;
         this.shadowRoot.innerHTML = style + html;
         this._setupTooltips();
+
+        if (show_as_table) {
+             const items = this.shadowRoot.querySelectorAll('.table-item');
+             items.forEach(el => {
+                 el.addEventListener('click', (e) => {
+                     e.stopPropagation();
+                     const entityId = el.getAttribute('data-entity');
+                     if (entityId && entityId !== 'undefined') {
+                         this._fireMoreInfo(entityId);
+                     }
+                 });
+             });
+        }
     }
     _renderCellHtml(cell, index) { return `<div class="cell-wrapper cell-item" id="cell-wrap-${index}"><div class="custom-tooltip" id="tooltip-${index}">-</div><div class="cell-track-bg"></div><div class="cell-bar" id="bar-${index}" style="height: 0%; width: 0%;"><div class="charging-overlay"></div></div><div class="cell-info-layer">${this._config.horizontal_layout ? `<div class="cell-name-wrap"><span class="cell-name-badge">${cell.name}</span></div><div class="cell-val-wrap"><span class="cell-val-badge cell-voltage" id="val-${index}">-</span></div>` : `<div class="cell-val-wrap"><span class="cell-val-badge cell-voltage" id="val-${index}">-</span></div><div class="cell-name-wrap"><span class="cell-name-badge">${cell.name}</span></div>`}</div></div>`; }
     _setupTooltips() { const wrappers = this.shadowRoot.querySelectorAll('.cell-wrapper'); wrappers.forEach(el => { el.addEventListener('click', (e) => { e.stopPropagation(); wrappers.forEach(w => { if(w !== el) w.classList.remove('show-tooltip'); }); el.classList.toggle('show-tooltip'); }); }); document.addEventListener('click', () => { wrappers.forEach(w => w.classList.remove('show-tooltip')); }); }
